@@ -1,0 +1,146 @@
+package org.darchest.plateau.uiapi.dsl
+
+import org.darchest.plateau.uiapi.component.Column
+import org.darchest.plateau.uiapi.component.Component
+import org.darchest.plateau.uiapi.component.Container
+import org.darchest.plateau.uiapi.component.Field
+import org.darchest.plateau.uiapi.component.FlexRow
+import org.darchest.plateau.uiapi.component.Grid
+import org.darchest.plateau.uiapi.component.ListView
+import org.darchest.plateau.uiapi.component.Table
+import org.darchest.plateau.uiapi.component.WhereClause
+import org.darchest.plateau.uiapi.data.FieldRef
+import org.darchest.plateau.uiapi.data.RecordRef
+import org.darchest.plateau.uiapi.data.Store
+import org.darchest.plateau.uiapi.data.UiEvent
+
+@DslMarker
+annotation class UiDsl
+
+class UiMeta(
+    val roots: List<Component>,
+    val stores: List<Store>,
+)
+
+@UiDsl
+class UiBuilderScope {
+    private val roots = mutableListOf<Component>()
+    private val stores = mutableListOf<Store>()
+
+    fun useStore(path: String): Store {
+        val store = Store(path)
+        stores.add(store)
+        return store
+    }
+
+    fun flexRow(block: FlexRowScope.() -> Unit): FlexRow {
+        val row = FlexRow()
+        FlexRowScope(row).block()
+        roots.add(row)
+        return row
+    }
+
+    internal fun build(): UiMeta = UiMeta(roots.toList(), stores.toList())
+}
+
+@UiDsl
+open class ContainerScope(
+    protected val container: Container,
+) {
+    protected fun <T : Component> add(child: T): T {
+        container.addChild(child)
+        return child
+    }
+}
+
+@UiDsl
+class FlexRowScope(
+    private val row: FlexRow,
+) : ContainerScope(row) {
+    fun list(store: Store, block: ListScope.() -> Unit): ListView {
+        val listView = ListView(store)
+        ListScope(listView).block()
+        return add(listView)
+    }
+
+    fun grid(columns: Int, rows: Int): GridBuilder =
+        GridBuilder(columns, rows, row)
+}
+
+@UiDsl
+class ListScope(
+    private val listView: ListView,
+) : ContainerScope(listView) {
+    fun field(name: String, type: String): Field {
+        return add(Field(name, type))
+    }
+
+    fun width(value: String) {
+        listView.width(value)
+    }
+}
+
+class GridBuilder(
+    private val columns: Int,
+    private val rows: Int,
+    private val parent: Container,
+) {
+    fun source(record: RecordRef, block: GridScope.() -> Unit): Grid {
+        val grid = Grid(columns, rows).also { it.source = record }
+        GridScope(grid).block()
+        parent.addChild(grid)
+        return grid
+    }
+}
+
+@UiDsl
+class GridScope(
+    private val grid: Grid,
+) : ContainerScope(grid) {
+    fun flex(value: Int) {
+        grid.flex(value)
+    }
+
+    fun field(name: String, type: String): Field {
+        return add(Field(name, type))
+    }
+
+    fun table(): TableBuilder = TableBuilder(grid)
+}
+
+class TableBuilder(
+    private val parent: Container,
+) {
+    fun source(store: Store, block: TableScope.() -> Unit): Table {
+        val table = Table().also { it.store = store }
+        TableScope(table).block()
+        parent.addChild(table)
+        return table
+    }
+}
+
+@UiDsl
+class TableScope(
+    private val table: Table,
+) : ContainerScope(table) {
+    fun updateOn(event: UiEvent) {
+        table.updateTriggers.add(event)
+    }
+
+    fun where(field: String, op: String, value: FieldRef) {
+        table.filters.add(WhereClause(field, op, value))
+    }
+
+    fun column(name: String, type: String): Column {
+        val column = Column(name, type)
+        table.tableColumns.add(column)
+        table.addChild(column)
+        return column
+    }
+}
+
+fun buildUi(block: UiBuilderScope.() -> Unit): UiMeta {
+    val scope = UiBuilderScope()
+    scope.block()
+    return scope.build()
+}
