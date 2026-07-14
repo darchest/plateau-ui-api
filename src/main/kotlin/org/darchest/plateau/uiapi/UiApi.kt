@@ -26,5 +26,5 @@ fun test() {
             }
         }
     }
-    println(meta.toJson())
+    println(meta.toJson(prettyPrint = true))
 }

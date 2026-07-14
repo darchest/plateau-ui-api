@@ -1,6 +1,7 @@
 package org.darchest.plateau.uiapi.dsl
 
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import org.darchest.plateau.uiapi.component.Column
@@ -38,7 +39,14 @@ class UiMeta(
         return json
     }
 
-    fun toJson(): String = Gson().toJson(getAsJson())
+    fun toJson(prettyPrint: Boolean = false): String {
+        val gson = if (prettyPrint) {
+            GsonBuilder().setPrettyPrinting().create()
+        } else {
+            Gson()
+        }
+        return gson.toJson(getAsJson())
+    }
 }
 
 @UiDsl
