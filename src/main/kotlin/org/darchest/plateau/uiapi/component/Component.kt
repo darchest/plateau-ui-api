@@ -14,6 +14,7 @@ abstract class Component {
     var id: String? = null
     val layout: LayoutProps = LayoutProps()
     var labelText: String? = null
+    var ui: String? = null
 
     open fun width(value: String): Component {
         layout.width = value
@@ -35,6 +36,11 @@ abstract class Component {
         return this
     }
 
+    open fun ui(value: String): Component {
+        ui = value
+        return this
+    }
+
     open fun ensureId(): String {
         val existing = id
         if (existing != null) return existing
@@ -47,6 +53,7 @@ abstract class Component {
         val json = JsonObject()
         id?.let { json.addProperty("id", it) }
         labelText?.let { json.addProperty("label", it) }
+        ui?.let { json.addProperty("ui", it) }
         layout.width?.let { json.addProperty("width", it) }
         layout.flex?.let { json.addProperty("flex", it) }
         layout.colSpan?.let { json.addProperty("colSpan", it) }

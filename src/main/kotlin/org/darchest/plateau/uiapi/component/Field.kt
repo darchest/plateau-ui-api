@@ -34,6 +34,11 @@ class Field(
         return this
     }
 
+    override fun ui(value: String): Field {
+        ui = value
+        return this
+    }
+
     override fun getAsJson(): JsonObject {
         val json = super.getAsJson()
         json.addProperty("type", "field")

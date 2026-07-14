@@ -99,12 +99,18 @@ class FlexRowScope(
 class ListScope(
     private val listView: ListView,
 ) : ContainerScope(listView) {
-    fun field(name: String, type: String): Field {
-        return add(Field(name, type))
+    fun field(name: String, type: String, ui: String? = null): Field {
+        val field = Field(name, type)
+        if (ui != null) field.ui(ui)
+        return add(field)
     }
 
     fun width(value: String) {
         listView.width(value)
+    }
+
+    fun ui(value: String) {
+        listView.ui(value)
     }
 }
 
@@ -129,8 +135,10 @@ class GridScope(
         grid.flex(value)
     }
 
-    fun field(name: String, type: String): Field {
-        return add(Field(name, type))
+    fun field(name: String, type: String, ui: String? = null): Field {
+        val field = Field(name, type)
+        if (ui != null) field.ui(ui)
+        return add(field)
     }
 
     fun table(): TableBuilder = TableBuilder(grid)
@@ -151,6 +159,10 @@ class TableBuilder(
 class TableScope(
     private val table: Table,
 ) : ContainerScope(table) {
+    fun ui(value: String) {
+        table.ui(value)
+    }
+
     fun updateOn(event: UiEvent) {
         table.updateTriggers.add(event)
     }
