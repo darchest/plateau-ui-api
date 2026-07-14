@@ -1,5 +1,6 @@
 package org.darchest.plateau.uiapi.component
 
+import com.google.gson.JsonObject
 import org.darchest.plateau.uiapi.data.DataSource
 
 class Field(
@@ -31,5 +32,14 @@ class Field(
     override fun flex(value: Int): Field {
         layout.flex = value
         return this
+    }
+
+    override fun getAsJson(): JsonObject {
+        val json = super.getAsJson()
+        json.addProperty("type", "field")
+        json.addProperty("name", name)
+        json.addProperty("fieldType", type)
+        dataSource?.let { json.add("source", it.getAsJson()) }
+        return json
     }
 }

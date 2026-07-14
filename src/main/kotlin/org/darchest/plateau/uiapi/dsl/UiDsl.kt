@@ -1,5 +1,8 @@
 package org.darchest.plateau.uiapi.dsl
 
+import com.google.gson.Gson
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import org.darchest.plateau.uiapi.component.Column
 import org.darchest.plateau.uiapi.component.Component
 import org.darchest.plateau.uiapi.component.Container
@@ -20,7 +23,23 @@ annotation class UiDsl
 class UiMeta(
     val roots: List<Component>,
     val stores: List<Store>,
-)
+) {
+    fun getAsJson(): JsonObject {
+        val json = JsonObject()
+
+        val storesJson = JsonArray()
+        stores.forEach { storesJson.add(it.getAsJson()) }
+        json.add("stores", storesJson)
+
+        val rootsJson = JsonArray()
+        roots.forEach { rootsJson.add(it.getAsJson()) }
+        json.add("roots", rootsJson)
+
+        return json
+    }
+
+    fun toJson(): String = Gson().toJson(getAsJson())
+}
 
 @UiDsl
 class UiBuilderScope {
@@ -35,6 +54,7 @@ class UiBuilderScope {
 
     fun flexRow(block: FlexRowScope.() -> Unit): FlexRow {
         val row = FlexRow()
+        row.ensureId()
         FlexRowScope(row).block()
         roots.add(row)
         return row
@@ -140,6 +160,7 @@ class TableScope(
 }
 
 fun buildUi(block: UiBuilderScope.() -> Unit): UiMeta {
+    Component.resetIdCounter()
     val scope = UiBuilderScope()
     scope.block()
     return scope.build()
